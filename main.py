@@ -8,6 +8,7 @@ import uvicorn
 
 app = FastAPI(title="SEBI Forensic Audit Engine")
 
+# Fully open CORS configuration to fix browser blocking errors
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -22,7 +23,7 @@ def calculate_beneish_m_score(f):
     aqi = (1 - (f['current_assets_t'] + f['ppe_t'] + f['sec_t']) / f['total_assets_t']) / \
           (1 - (f['current_assets_t1'] + f['ppe_t1'] + f['sec_t1']) / f['total_assets_t1'])
     sgi = f['sales_t'] / f['sales_t1']
-
+    
     m_score = -4.84 + (0.920 * dsri) + (0.528 * gmi) + (0.404 * aqi) + (0.892 * sgi)
     return {
         "M-Score": round(m_score, 3),
@@ -64,10 +65,10 @@ async def audit_sebi_filing(file: UploadFile = File(...)):
     temp_file_path = f"temp_{file.filename}"
     with open(temp_file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-
+        
     parsed_data = parse_sebi_filing(temp_file_path)
     os.remove(temp_file_path)
-
+    
     sample_financials = {
         'sales_t': 1000, 'sales_t1': 900, 'receivables_t': 200, 'receivables_t1': 150,
         'cogs_t': 600, 'cogs_t1': 550, 'current_assets_t': 400, 'current_assets_t1': 350,
@@ -75,7 +76,7 @@ async def audit_sebi_filing(file: UploadFile = File(...)):
         'working_capital': 150, 'retained_earnings': 300, 'ebit': 180, 'market_value_equity': 1000, 
         'total_liabilities': 500, 'sales': 1000
     }
-
+    
     return {
         "filename": file.filename,
         "quantitative_audit": {
